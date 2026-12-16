@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>O Desafio de Natal – Robson, o Mago da Família</title>
+<meta name="claude:search" content="Jogo interativo de aventura e mistério de Natal com um mago, castelo mágico e cinco desafios de múltipla escolha em até dois minutos. Ao final o jogador escolhe três presentes e vê fogos e neve diante do castelo. Parecido com um quiz de escola de magia.">
+<style>
+:root{color-scheme:dark;--bg:#0b0820;--card:#1a1440cc;--gold:#f5c542;--ink:#f3ecd8;--red:#e0545f;--ok:#5fd38d;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:radial-gradient(ellipse at 50% 0,#2a1f66,#0b0820 70%);color:var(--ink);font-family:Georgia,'Times New Roman',serif;overflow-x:hidden}
+canvas#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+#app{position:relative;z-index:1;max-width:640px;margin:0 auto;padding:12px 14px 24px;min-height:100%}
+header{display:flex;align-items:center;gap:10px}
+#timer{font-size:1.6rem;font-weight:bold;color:var(--gold);min-width:64px;text-shadow:0 0 12px #f5c54288}
+#timer.low{color:var(--red);animation:pulse .6s infinite alternate}
+#bar{flex:1;height:10px;background:#ffffff22;border-radius:9px;overflow:hidden}
+#bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#c98a12,#ffe58a);transition:width .4s}
+#snd{background:none;border:1px solid #ffffff44;color:var(--ink);border-radius:10px;padding:6px 10px;font-size:1.1rem}
+.card{background:var(--card);border:1px solid #f5c54255;border-radius:18px;padding:16px;margin-top:12px;backdrop-filter:blur(4px);box-shadow:0 8px 30px #0008;animation:in .35s}
+.stage{color:var(--gold);letter-spacing:.12em;font-size:.8rem;text-transform:uppercase}
+h1,h2{margin:.2em 0 .4em;line-height:1.15}
+h2{font-size:1.5rem}
+.scene{display:flex;gap:12px;align-items:center}
+.scene svg{flex:0 0 84px;width:84px;height:auto;filter:drop-shadow(0 0 10px #8a6bff99);animation:float 3s ease-in-out infinite}
+.scroll{background:#e9d9a6;color:#3a2a10;border-radius:10px;padding:10px 12px;font-size:1rem;line-height:1.4;box-shadow:inset 0 0 18px #8a6a2a66}
+.scroll b{color:#b5700a;text-shadow:0 0 6px #ffcf4d}
+.opts{display:grid;gap:10px;margin-top:14px}
+.opt{font:inherit;font-size:1.1rem;padding:16px;border-radius:14px;border:2px solid #f5c54277;background:#2a2064;color:var(--ink);cursor:pointer;text-align:left;transition:transform .12s,background .2s}
+.opt:hover,.opt:focus-visible{background:#3a2e8a;transform:scale(1.02);outline:none}
+.opt.ok{background:#1f6b45;border-color:var(--ok)}
+.opt.bad{background:#7a2230;border-color:var(--red);animation:shake .35s}
+#fb{min-height:1.6em;margin-top:10px;font-weight:bold}
+.gifts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+.gift{background:#2a2064;border:2px solid #f5c54277;border-radius:14px;padding:8px;color:var(--ink);font:inherit;cursor:pointer;text-align:center;position:relative;overflow:hidden}
+.gift svg{width:100%;height:auto;display:block;transition:transform .4s}
+.gift.shut svg{filter:brightness(.25) blur(1px)}
+.gift.shut::after{content:'🎁';position:absolute;inset:0;display:grid;place-items:center;font-size:2.4rem;animation:float 2s infinite}
+.gift.open{border-color:var(--gold);animation:pop .8s}
+.gift.open svg{transform:scale(1.08)}
+.gift small{display:block;margin-top:4px;font-size:.78rem}
+.btn{font:inherit;font-size:1.15rem;margin-top:14px;padding:14px 22px;border-radius:14px;border:0;background:linear-gradient(#ffd966,#d19a1c);color:#2b1d05;font-weight:bold;cursor:pointer;width:100%}
+.final{text-align:center}
+.final h2{color:var(--gold);font-size:1.7rem;text-shadow:0 0 16px #f5c542aa}
+.final svg{width:100%;max-height:210px}
+.hide{display:none}
+@keyframes in{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes float{50%{transform:translateY(-6px)}}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+@keyframes pulse{to{transform:scale(1.12)}}
+@keyframes pop{30%{transform:scale(1.15) rotate(-3deg)}60%{transform:scale(.97) rotate(2deg)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<canvas id="fx"></canvas>
+<div id="app">
+  <header>
+    <div id="timer">2:00</div>
+    <div id="bar"><i></i></div>
+    <button id="snd" aria-label="Som">🔊</button>
+  </header>
+  <main id="main"></main>
+</div>
+<script>
+const WIZ=`<svg viewBox="0 0 100 120" xmlns="http://www.w3.org/2000/svg"><path d="M50 2 76 50H24z" fill="#3b2f9c"/><path d="M50 2 55 22 45 22z" fill="#5a49d6"/><ellipse cx="50" cy="52" rx="34" ry="7" fill="#2a2070"/><circle cx="50" cy="72" r="20" fill="#f0c9a0"/><g fill="none" stroke="#2a1a05" stroke-width="2.5"><circle cx="42" cy="70" r="7"/><circle cx="58" cy="70" r="7"/><path d="M49 70h2"/></g><circle cx="42" cy="70" r="2" fill="#2a1a05"/><circle cx="58" cy="70" r="2" fill="#2a1a05"/><path d="M43 81q7 5 14 0" stroke="#8a4a2a" stroke-width="2.2" fill="none"/><path d="M16 118q4-30 34-30t34 30z" fill="#3b2f9c"/><path d="M80 96 98 70" stroke="#6b3f1a" stroke-width="3"/><circle cx="99" cy="68" r="4" fill="#ffe58a"/></svg>`;
+const GIFTS=[
+ {n:'Caixa de ferramentas',s:`<svg viewBox="0 0 100 80"><rect x="8" y="28" width="84" height="46" rx="6" fill="#d33c3c"/><rect x="8" y="28" width="84" height="12" fill="#a82828"/><path d="M34 28v-8q0-6 6-6h20q6 0 6 6v8" fill="none" stroke="#888" stroke-width="5"/><rect x="42" y="38" width="16" height="10" rx="2" fill="#ffd34d"/><path d="M20 62h60" stroke="#ffffff55" stroke-width="3"/></svg>`},
+ {n:'Bíblia Thompson',s:`<svg viewBox="0 0 100 80"><rect x="24" y="4" width="52" height="72" rx="5" fill="#4a2a12"/><rect x="28" y="8" width="44" height="64" rx="3" fill="#5e3818"/><path d="M50 22v30M40 31h20" stroke="#ffd34d" stroke-width="4" stroke-linecap="round"/><path d="M32 62h36" stroke="#ffd34d" stroke-width="2"/><rect x="72" y="8" width="4" height="64" fill="#f0e2b6"/></svg>`},
+ {n:'Ele Escolheu os Cravos',s:`<svg viewBox="0 0 100 80"><rect x="24" y="4" width="52" height="72" rx="5" fill="#16264f"/><path d="M38 26 50 54 62 26M44 26l6 14 6-14" stroke="#c9ced8" stroke-width="3.5" fill="none" stroke-linecap="round"/><circle cx="50" cy="20" r="4" fill="#d33c3c"/><path d="M32 64h36" stroke="#ffd34d" stroke-width="2"/><rect x="72" y="8" width="4" height="64" fill="#e8e0c8"/></svg>`}
+];
+const Q=[
+ {t:'A CARTA MISTERIOSA',h:'Desafio de observação',i:'Uma coruja deixa uma carta. Procure a palavra que <b>brilha em dourado</b>: ela é a senha.',sc:'“Caro mago, ao cair da neve, apenas quem <b>FAMÍLIA</b> ver o brilho do pergaminho abrirá o portão do castelo.”',o:['NATAL','FAMÍLIA','POÇÃO'],c:1},
+ {t:'A CÂMARA DOS SEGREDOS',h:'Desafio de raciocínio',i:'Uma voz sussurra na câmara: “Tenho cidades, mas não tenho casas. Tenho rios, mas não tenho água. Quem sou eu?”',o:['Um espelho','Um livro','Um mapa'],c:2},
+ {t:'O TORNEIO DOS TRÊS DESAFIOS',h:'Conhecimento familiar',i:'Pergunta divertida do torneio: quem é o verdadeiro mago desta noite de Natal?',o:['Um troll do castelo','Robson, o Mago da Família','Um dragão tímido'],c:1},
+ {t:'O CÁLICE DE FOGO',h:'Desafio de atenção',i:'Três cálices brilham: um azul, um vermelho e um dourado. O pergaminho diz: “O fogo escolhe quem tem coração dourado.”',o:['Cálice azul','Cálice vermelho','Cálice dourado'],c:2},
+ {t:'A PEDRA FILOSOFAL',h:'O enigma final',i:'A pedra brilha e pergunta: qual é a verdadeira magia do Natal?',o:['Poções e feitiços','Família, fé e amor','Corujas e vassouras'],c:1}
+];
+const $=s=>document.querySelector(s),main=$('#main');
+let score=0,step=0,tries=0,left=120,done=false,sound=true,locked=false,opened=0,ac;
+// som
+function beep(f,d=.15,t='sine'){if(!sound)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.value=f;g.gain.setValueAtTime(.08,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+const win=()=>[523,659,784].forEach((f,i)=>setTimeout(()=>beep(f,.2),i*90));
+$('#snd').onclick=e=>{sound=!sound;e.target.textContent=sound?'🔊':'🔇'};
+// cronômetro
+function fmt(s){return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+const tick=setInterval(()=>{if(done)return;left--;$('#timer').textContent=fmt(left);$('#timer').classList.toggle('low',left<=20);if(left<=0){clearInterval(tick);if(step<5){fb2('O tempo mágico acabou! A lista de presentes do mago se abriu!');setTimeout(rewards,1400)}}},1000);
+function prog(){$('#bar i').style.width=(step/5*100)+'%'}
+function fb2(m){const f=$('#fb');if(f)f.textContent=m}
+// etapas
+function show(){
+  if(step>=5)return rewards();
+  const q=Q[step];tries=0;locked=false;prog();
+  main.innerHTML=`<section class="card"><div class="stage">Etapa ${step+1} de 5 · ${q.h}</div><h2>${q.t}</h2>
+  <div class="scene">${WIZ}<div>${q.i}${q.sc?`<div class="scroll" style="margin-top:8px">${q.sc}</div>`:''}</div></div>
+  <div class="opts">${q.o.map((x,i)=>`<button class="opt" data-i="${i}">${x}</button>`).join('')}</div><div id="fb"></div></section>`;
+  main.querySelectorAll('.opt').forEach(b=>b.onclick=()=>pick(b));
+}
+function pick(b){
+  if(locked||b.disabled)return;const q=Q[step],i=+b.dataset.i;
+  if(i===q.c){locked=true;b.classList.add('ok');fb2('✨ Acertou! A magia responde!');score++;win();burst();step++;prog();setTimeout(show,900)}
+  else{tries++;b.classList.add('bad');b.disabled=true;beep(160,.25,'sawtooth');
+    if(tries>=2){locked=true;const r=main.querySelectorAll('.opt')[q.c];r.classList.add('ok');fb2('A resposta certa brilhou no pergaminho. Seguindo em frente!');step++;prog();setTimeout(show,1300)}
+    else fb2('💥 Ops! Tente mais uma vez, mago!')}
+}
+// recompensas
+function rewards(){
+  if(done)return;prog();$('#bar i').style.width='100%';
+  main.innerHTML=`<section class="card"><div class="stage">Lista de presentes do mago</div><h2>Vocês venceram! Escolham o presente para o Robson</h2><p style="margin:.2em 0">Acertos: ${score} de 5. Quem chegou até aqui ganhou acesso à lista de presentes do mago. Toque num presente para dá-lo ao Robson.</p>
+  <div class="gifts">${GIFTS.map((g,i)=>`<button class="gift shut" data-i="${i}">${g.s}<small>???</small></button>`).join('')}</div>
+  <div id="fb"></div><button class="btn hide" id="end">Ver o grande final ✨</button></section>`;
+  main.querySelectorAll('.gift').forEach(b=>b.onclick=()=>openGift(b));$('#end').onclick=finale;
+}
+function openGift(b){
+  if(!b.classList.contains('shut'))return;const g=GIFTS[+b.dataset.i];
+  b.classList.remove('shut');b.classList.add('open');b.querySelector('small').textContent=g.n;
+  win();burst(b.getBoundingClientRect());opened++;fb2('🎁 Presente escolhido para o Robson: '+g.n+'!');
+  $('#end').classList.remove('hide');if(opened===3)setTimeout(finale,1600);
+}
+// final
+function finale(){
+  if(done)return;done=true;clearInterval(tick);$('#timer').textContent='🏆';
+  main.innerHTML=`<section class="card final"><svg viewBox="0 0 300 150"><rect width="300" height="150" fill="#0d0a2e" rx="12"/><g fill="#1b1550"><rect x="40" y="70" width="40" height="80"/><rect x="110" y="40" width="80" height="110"/><rect x="220" y="70" width="40" height="80"/></g><g fill="#2a2070"><path d="M34 70 60 34 86 70z"/><path d="M104 40 150 0 196 40z"/><path d="M214 70 240 34 266 70z"/></g><g fill="#ffd34d"><rect x="56" y="88" width="8" height="14"/><rect x="236" y="88" width="8" height="14"/><rect x="132" y="58" width="10" height="16"/><rect x="158" y="58" width="10" height="16"/><rect x="142" y="104" width="16" height="46" rx="8"/></g><g transform="translate(14 78) scale(.45)">${WIZ.replace(/<\/?svg[^>]*>/g,'')}</g></svg>
+  <h2>PARABÉNS, GRANDE MAGO!</h2>
+  <p style="font-size:1.1rem;line-height:1.5">Você venceu os desafios, conquistou as recompensas e provou que a verdadeira magia está na família, na fé e no amor.</p>
+  <h2>FELIZ NATAL! 🎄</h2><button class="btn" id="again">Jogar de novo</button></section>`;
+  $('#again').onclick=()=>location.reload();win();fireworks=true;
+}
+// efeitos: neve, partículas, fogos
+const cv=$('#fx'),cx=cv.getContext('2d');let W,H,snow=[],parts=[],fireworks=false;
+function size(){W=cv.width=innerWidth;H=cv.height=innerHeight}size();addEventListener('resize',size);
+for(let i=0;i<70;i++)snow.push({x:Math.random()*2000,y:Math.random()*1200,r:Math.random()*2.4+.6,v:Math.random()*.8+.3});
+function burst(r){const x=r?r.left+r.width/2:W/2,y=r?r.top+r.height/2:H/2;for(let i=0;i<26;i++){const a=Math.random()*6.28,s=Math.random()*4+1;parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:50,c:`hsl(${40+Math.random()*30},100%,65%)`})}}
+function loop(){cx.clearRect(0,0,W,H);cx.fillStyle='#ffffffcc';
+  for(const f of snow){f.y+=f.v;f.x+=Math.sin(f.y/40)*.4;if(f.y>H){f.y=-5;f.x=Math.random()*W}cx.beginPath();cx.arc(f.x%W,f.y,f.r,0,6.28);cx.fill()}
+  if(fireworks&&Math.random()<.05)for(let k=0,x=Math.random()*W,y=Math.random()*H*.5,h=Math.random()*360;k<40;k++){const a=k/40*6.28,s=Math.random()*3+1.5;parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:70,c:`hsl(${h},100%,65%)`})}
+  parts=parts.filter(p=>p.l>0);for(const p of parts){p.x+=p.vx;p.y+=p.vy;p.vy+=.05;p.l--;cx.globalAlpha=Math.max(p.l/60,0);cx.fillStyle=p.c;cx.fillRect(p.x,p.y,3,3)}cx.globalAlpha=1;
+  requestAnimationFrame(loop)}
+loop();show();
+</script>
+</body>
+</html>
